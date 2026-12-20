@@ -1,0 +1,172 @@
+{% comment %}
+  Doppel Restock · MIT. Paste in a product page Custom Liquid block,
+  outside the add-to-cart form. Replace the URL below with your public /exec URL.
+{% endcomment %}
+{% assign dr_endpoint = 'PASTE_WEB_APP_URL_HERE' %}
+{% assign dr_lang = request.locale.iso_code | downcase | split: '-' | first %}
+{% assign dr_sold = 0 %}
+{% for dr_v in product.variants %}
+  {% unless dr_v.available %}{% assign dr_sold = dr_sold | plus: 1 %}{% endunless %}
+{% endfor %}
+{% if product != blank and dr_sold > 0 %}
+  {% if dr_lang == 'tr' or dr_lang == 'en' %}
+    {% assign dr_tr = false %}
+    {% if dr_lang == 'tr' %}{% assign dr_tr = true %}{% endif %}
+    <style>
+      doppel-restock { --dr-accent:#124e40; display:block; margin-block:16px; }
+      doppel-restock[hidden], doppel-restock [hidden], doppel-restock dialog:not([open]) { display:none!important }
+      doppel-restock *, doppel-restock dialog { box-sizing:border-box; }
+      doppel-restock dialog {
+        position:fixed; inset:0; width:min(428px,calc(100% - 28px)); max-width:100%;
+        max-height:90vh; max-height:90dvh; padding:clamp(20px,5vw,32px);
+        border:0; border-radius:20px; margin:auto; background:#fff; color:#182720;
+        font:normal 16px/1.5 system-ui,sans-serif; letter-spacing:normal; text-align:start;
+        overflow:auto; overflow-wrap:anywhere; color-scheme:light;
+      }
+      doppel-restock dialog::backdrop { background:rgb(12 24 20 / 52%); }
+      doppel-restock button { cursor:pointer; font:inherit; min-height:46px; border:0; }
+      doppel-restock button.dr-action {
+        background:var(--dr-accent); color:white; font-size:16px; font-weight:600;
+        border-radius:12px; padding:12px 18px; display:flex; align-items:center; justify-content:center;
+        gap:10px; width:100%; line-height:1.4; text-transform:none; letter-spacing:normal;
+      }
+      doppel-restock button.dr-action:hover { filter:brightness(.9); }
+      doppel-restock button:disabled { cursor:wait; opacity:.7; }
+      doppel-restock .dr-close { position:absolute; top:8px; right:8px; width:46px; padding:0; font-size:26px; color:#182720; background:transparent; }
+      doppel-restock .dr-title { padding-right:36px; font-weight:700; font-size:24px; line-height:1.25; }
+      doppel-restock .dr-item { margin:6px 0 18px; color:#465950; }
+      doppel-restock form { display:grid; gap:16px; margin:0; }
+      doppel-restock label { display:block; font:600 14px/1.5 system-ui,sans-serif; color:inherit; }
+      doppel-restock select, doppel-restock input[type=email] {
+        display:block; margin-top:6px; width:100%; background:#fff; color:#182720; appearance:auto;
+        font:400 16px/1.4 system-ui,sans-serif; padding:10px 12px; border:1px solid #74877e; border-radius:9px; min-height:46px;
+      }
+      doppel-restock .dr-consent { display:flex; gap:10px; align-items:flex-start; font-weight:400; cursor:pointer; }
+      doppel-restock input[type=checkbox] { appearance:auto; width:19px; height:19px; margin:2px 0 0; flex:none; accent-color:var(--dr-accent); }
+      doppel-restock a { text-decoration:underline; color:var(--dr-accent); font-size:14px; justify-self:start; }
+      doppel-restock [role=status]:not(:empty) { margin-top:14px; font-size:15px; }
+      doppel-restock :focus-visible { outline:3px solid #0079c2; outline-offset:3px; }
+    </style>
+    <doppel-restock hidden lang="{{ dr_lang }}" data-handle="{{ product.handle | escape }}"
+      data-endpoint="{{ dr_endpoint | escape }}">
+      <button type="button" class="dr-action" aria-haspopup="dialog" data-open>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 9a6 6 0 0 0-12 0c0 5-2 6-2 8h16c0-2-2-3-2-8M10 21h4M12 1v2"/>
+        </svg>
+        {% if product.available %}
+          {% if dr_tr %}Tükenen seçenekler için haber ver{% else %}Get alerts for sold-out options{% endif %}
+        {% else %}
+          {% if dr_tr %}Gelince haber ver{% else %}Notify me{% endif %}
+        {% endif %}
+      </button>
+      <dialog aria-label="{% if dr_tr %}Stok bildirimi{% else %}Back in stock alert{% endif %}">
+        <button type="button" class="dr-close" aria-label="{% if dr_tr %}Kapat{% else %}Close{% endif %}">×</button>
+        <div class="dr-title">{% if dr_tr %}Gelince haber ver{% else %}Back in stock alert{% endif %}</div>
+        <div class="dr-item">{{ product.title | escape }}</div>
+        <form method="dialog">
+          <label{% if product.has_only_default_variant %} hidden{% endif %}>
+            {% if dr_tr %}Seçenek{% else %}Option{% endif %}
+            <select name="variant" required>
+              {% if dr_sold > 1 %}<option value="">{% if dr_tr %}Seçenek belirle{% else %}Choose an option{% endif %}</option>{% endif %}
+              {% for dr_v in product.variants %}
+                {% unless dr_v.available %}
+                  <option value="{{ dr_v.id }}">{{ dr_v.title | escape }}</option>
+                {% endunless %}
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            {% if dr_tr %}E-posta adresi{% else %}Email address{% endif %}
+            <input name="email" type="email" required autocomplete="email" maxlength="254" dir="ltr">
+          </label>
+          <input name="website" type="text" tabindex="-1" hidden autocomplete="off" aria-hidden="true">
+          <label class="dr-consent">
+            <input type="checkbox" required name="consent">
+            <span>{% if dr_tr %}Seçtiğim ürün yeniden stokta olduğunda bir kez e-posta almak istiyorum. Talebim 90 gün geçerli.{% else %}Email me once when my selection is back in stock. My request expires after 90 days.{% endif %}</span>
+          </label>
+          {% if shop.privacy_policy.url != blank %}
+            <a href="{{ shop.privacy_policy.url | escape }}">{% if dr_tr %}Gizlilik politikası{% else %}Privacy policy{% endif %}</a>
+          {% endif %}
+          <button class="dr-action" type="submit">{% if dr_tr %}Gelince haber ver{% else %}Notify me{% endif %}</button>
+        </form>
+        <div role="status" aria-live="polite"></div>
+      </dialog>
+    </doppel-restock>
+  {% endif %}
+{% endif %}
+<script>
+  // Keep the element registered across theme section replacements.
+  if (!customElements.get('doppel-restock')) {
+    customElements.define('doppel-restock', class extends HTMLElement {
+      connectedCallback() {
+        requestAnimationFrame(() => {
+          if (!this.isConnected || this.ready) return;
+          const endpoint = this.dataset.endpoint;
+          if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(endpoint)) return;
+          const dialog = this.querySelector('dialog');
+          const form = this.querySelector('form');
+          if (!dialog?.showModal || !form) return;
+          const {email, variant, consent, website} = form.elements;
+          const close = this.querySelector('.dr-close');
+          const status = this.querySelector('[role=status]');
+          const tr = this.lang === 'tr';
+          let busy = false;
+          this.ready = true;
+          this.hidden = false;
+          this.querySelector('[data-open]').addEventListener('click', () => {
+            if (!busy) {
+              form.reset();
+              form.hidden = false;
+              status.textContent = '';
+              const selected = new URL(location.href).searchParams.get('variant');
+              if (selected && [...variant.options].some(o => o.value === selected)) variant.value = selected;
+            }
+            dialog.showModal();
+            if (!busy) (variant.value ? email : variant).focus();
+          });
+          close.addEventListener('click', () => dialog.close());
+          form.addEventListener('submit', async event => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (busy || !form.reportValidity()) return;
+            const payload = {
+              email: email.value, handle: this.dataset.handle, lang: this.lang,
+              variant: variant.value, website: website.value, consent: consent.checked
+            };
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 25000);
+            busy = true;
+            for (const field of form.elements) field.disabled = true;
+            status.textContent = tr ? 'Kaydediliyor…' : 'Saving…';
+            try {
+              const response = await fetch(endpoint, {
+                method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
+                headers: {'Content-Type':'text/plain;charset=utf-8'},
+                body: JSON.stringify(payload), signal: controller.signal
+              });
+              const {result} = await response.json();
+              if (!response.ok) throw Error();
+              if (result === 'ok') {
+                status.textContent = tr ? 'Talebini aldık. Ürün gelince haber vereceğiz.' : 'We’ll let you know when it’s back in stock.';
+              } else if (result === 'available') {
+                status.textContent = tr ? 'Ürün stokta. Satın almak için sayfayı yenile.' : 'Already in stock. Refresh the page to shop.';
+              } else if (result === 'invalid') {
+                status.textContent = tr ? 'E-posta adresini ve seçeneği kontrol et.' : 'Check your email address and selection.';
+                return;
+              } else throw Error();
+              form.reset();
+              form.hidden = true;
+              if (dialog.open) close.focus();
+            } catch (_) {
+              status.textContent = tr ? 'Şu anda kaydedemedik. Lütfen tekrar dene.' : 'Couldn’t save your request. Please try again.';
+            } finally {
+              clearTimeout(timer);
+              busy = false;
+              for (const field of form.elements) field.disabled = false;
+            }
+          });
+        });
+      }
+    });
+  }
+</script>

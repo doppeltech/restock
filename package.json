@@ -1,0 +1,16 @@
+{
+  "name": "doppel-restock",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/service.test.mjs",
+    "build": "node tools/build.mjs",
+    "test:ui": "node tools/build.mjs && node tests/storefront.mjs && node tests/setup.mjs"
+  },
+  "devDependencies": {
+    "liquidjs": "10.31.0",
+    "playwright-core": "1.66.1"
+  }
+}
